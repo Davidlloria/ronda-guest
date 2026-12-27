@@ -43,7 +43,7 @@ pre{white-space:pre-wrap;font:inherit;line-height:1.7;overflow-wrap:anywhere}
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icons={heart:'M12 21 3 12C-3 5 7 0 12 7 17 0 27 5 21 12Z',home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',search:'M16 16 22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',user:'M3 21C3 11 21 11 21 21 M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7',full:'M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15',play:'M6 3V21L21 12Z',pause:'M8 5V19M16 5V19',next:'M4 4V20L17 12Z M20 4V20',prev:'M20 4V20L7 12Z M4 4V20',shuffle:'M2 6H5C11 6 12 18 18 18H22L19 15M22 18L19 21M2 18C6 18 7 16 9 14M14 8Q16 6 18 6H22L19 3M22 6L19 9',volume:'M2 9V15H6L12 20V4L6 9Z M16 8Q20 12 16 16 M19 5Q26 12 19 19',music:'M9 17V5L21 3V15 M9 17A3 3 0 1 1 3 17A3 3 0 1 1 9 17M21 15A3 3 0 1 1 15 15A3 3 0 1 1 21 15'}
 function icon(k){return '<svg viewBox="0 0 24 24"><path d="'+icons[k]+'" style="'+(['play','next','prev'].includes(k)?'fill:currentColor':k==='pause'?'stroke-width:5':'')+'"/></svg>'}
-const logo='<div class="brand">r<i class="vinyl"></i>nda<small>1.0</small></div>'
+const logo='<div class="brand">r<i class="vinyl"></i>nda<small>1.1</small></div>'
 let s={},songs=[],version=-1,timer
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function time(n){n=Math.max(0,Math.floor(n||0));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
@@ -110,7 +110,7 @@ async function compress(file,frame=""){
   pen.strokeStyle=frame==='Retro'?'#ffc971':'#f8f4ff';pen.lineWidth=w*.024;pen.strokeRect(0,0,w,h)
   pen.fillStyle='#131124dc';pen.fillRect(0,h-w*.103,w,w*.103)
   pen.fillStyle='white';pen.font='bold '+w*.039+'px sans-serif'
-  pen.fillText(frame+' · '+s.title+' · '+new Date().toLocaleDateString('es'),w*.035,h-w*.04,w*.93)
+  pen.fillText((s.studio?.frame90||frame)+' · '+s.title+($('date90')?.checked===false?'':' · '+new Date().toLocaleDateString('es')),w*.035,h-w*.04,w*.93)
  }
  const data=canvas.toDataURL('image/jpeg',.68)
  if(data.length>390000)throw Error('Elige una foto más pequeña')
@@ -186,7 +186,8 @@ if(!/^[0-9a-f]{32}$/.test(guest))guest=Array.from(crypto.getRandomValues(new Uin
 const storage7='ronda7'+room89
 let fav7=[],log7=[],soon7=''
 try{[fav7,log7]=JSON.parse(localStorage.getItem(storage7)||'[[],[]]')}catch{}
-function save7(){try{localStorage.setItem(storage7,JSON.stringify([fav7,log7]))}catch{}}
+try{fav7=JSON.parse(localStorage.rondaFavorites||'null')||fav7}catch{}
+function save7(){try{localStorage.rondaFavorites=JSON.stringify(fav7);localStorage.setItem(storage7,JSON.stringify([fav7,log7]))}catch{}}
 function title7(i){return [songs[i]?.title,songs[i]?.artist].filter(Boolean).join(' · ')}
 function star7(i){let k=title7(i);fav7=fav7.includes(k)?fav7.filter(x=>x!==k):[k,...fav7];save7();library()}
 async function full(){
@@ -208,7 +209,12 @@ function tab(n){
  page=n
  $('home').hidden=n!==0;$('search').hidden=n!==1;$('voting').hidden=n!==0&&n!==2;$('profile').hidden=n!==3
  $('heading').textContent=n===2?'Vota la próxima canción':'A continuación'
- render('tabs',['Inicio','Buscar','Votar','Mi perfil'].map((k,i)=>'<button class="plain '+(i===n?'active':'')+'" onclick="tab('+i+')">'+icon(['home','search','heart','user'][i])+k+'</button>').join(''))
+ if($('livePanel'))$('livePanel').hidden=n!==4
+ if(n===4&&s.live)live90()
+ render('tabs',['Inicio','Buscar','Cámara','Votar','Mi perfil'].map((k,i)=>{
+  const j=[0,1,-1,2,3][i]
+  return j<0?'<button aria-label="Cámara" class="shutter90" onclick="camera90()">📷</button>':'<button class="plain '+(j===n?'active':'')+'" onclick="tab('+j+')">'+icon(['home','search','heart','user'][j])+k+'</button>'
+ }).join(''))
  if(n===1&&connected)library()
  window.scrollTo(0,0)
 }
@@ -221,7 +227,7 @@ function library(){
  menu.value=selected?.name||''
  const allowed=selected?new Set(selected.ids):null
  const pending=new Set(s.queue.map(x=>x.id))
- const all=find($('query').value).filter(i=>(!allowed||allowed.has(i))&&songs[i].eligible&&!songs[i].hidden&&($('filter7').selectedIndex!==1||fav7.includes(title7(i))))
+ const all=(typeof search90==='function'?search90():find($('query').value)).filter(i=>(!allowed||allowed.has(i))&&songs[i].eligible&&!songs[i].hidden&&($('filter7').selectedIndex!==1||fav7.includes(title7(i))))
  if($('filter7').selectedIndex===2){
   const scores=new Map(s.queue.map(x=>[x.id,x.votes]))
   const score=i=>scores.get(i)||0
@@ -258,8 +264,12 @@ async function send(type,id){
    headers['X-Name']=encodeURIComponent(face+' '+($('nick').value.trim()||'Invitado'))
    headers['X-Note']=encodeURIComponent($('note').value)
   }
+  if(type==='add'&&s.notes&&$('recipient90')?.value.trim()){
+   headers['X-Note']=encodeURIComponent('Para '+$('recipient90').value.trim()+' · '+$('note').value)
+   type='dedicate'
+  }
   const r=await request(type+'/'+id,{method:'POST',headers})
-  if(r.startsWith('Añadida')){log7=[title7(id),...log7].slice(0,60);save7();closeSheet();tab(0)}
+  if(r.startsWith('Añadida')){log7=[title7(id),...log7].slice(0,60);save7();if($('recipient90'))$('recipient90').value='';closeSheet();tab(0)}
   toast(r)
  }catch{toast('No se pudo confirmar. Revisa la cola.')}
  finally{busy=false;refresh()}
@@ -293,7 +303,7 @@ function draw(){
 async function refresh(){
  if(loading||expired||document.hidden)return
  loading=true
- try{const t=performance.now();accept(JSON.parse(await request('state')));if(s.sharedLists)shared83=s.sharedLists;latency=Math.round(performance.now()-t);connected=true;localStorage.last89=room89;localStorage.title89=s.title;$('direct89').hidden=true;$('offline').hidden=true;draw();guestExtra()}
+ try{const t=performance.now();accept(JSON.parse(await request('state')));if(s.sharedLists)shared83=s.sharedLists;latency=Math.round(performance.now()-t);connected=true;localStorage.last89=room89;localStorage.title89=s.title;$('direct89').hidden=true;$('offline').hidden=true;draw();guestExtra();if(typeof live90==="function")live90()}
  catch{$('direct89').hidden=expired;connected=false;$('app').hidden=true;$('offline').hidden=false;closeSheet();$('live').textContent='Sin conexión'
  if(!$('offline').textContent.startsWith('Acceso bloqueado'))$('offline').textContent=expired?'Escanea el nuevo QR del DJ.':'Reconectando… Comprueba la Wi-Fi y permite el acceso a la red local. Si el navegador lo bloquea, usa el enlace directo.'}
  finally{loading=false}
@@ -326,7 +336,7 @@ function guestExtra(){
  const hint=!s.open?'La sala está cerrada.':!photos?'El DJ debe activar las fotos en Smart → Fotocall → Elegir carpeta de fotos.':'Las fotos se envían al DJ para su aprobación. Pide permiso a quienes aparezcan.'
  if(!photos){stopCamera811();pending811=null}
  render('contribute',`<section class="card stack"><b>📸 Compartir con la fiesta</b><small>${hint}</small>
- ${photos?'<button class="primary" onclick="openCamera811()">📷 Hacer foto y enviar</button><small>Al disparar se envía al DJ para su aprobación.</small><input hidden type="file" id="nativeShot" accept="image/*" capture="environment" onchange="if(this.files.length)sendPhoto(this.files[0]);this.value=&quot;&quot;"><button hidden id="fallback811" onclick="document.getElementById(&quot;nativeShot&quot;).click()">Usar cámara del móvil y enviar</button><dialog id="shotDialog" oncancel="stopCamera811()" style="width:min(94vw,480px);background:#19142b;color:white;border:0;border-radius:22px;padding:16px"><video muted autoplay playsinline id="shotVideo" style="width:100%;max-height:60dvh;border-radius:14px"></video><div class="stack"><button id="shoot811" class="primary" onclick="shoot811()">Hacer foto y enviar al DJ</button><button onclick="stopCamera811()">Cancelar</button></div></dialog><button class="primary" onclick="document.getElementById(&quot;guestPhoto&quot;).click()">Elegir de la galería</button><input hidden type="file" id="guestPhoto" accept="image/*" onchange="photoReady()"><small id="photoStatus"></small><select id="frame7" aria-label="Efecto"><option value="">Foto original</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><button id="postPhoto" disabled onclick="sendPhoto()">Enviar foto a moderación</button>':''}
+ ${photos?'<button class="primary" onclick="openCamera811()">📷 Hacer foto y enviar</button><small>Al disparar se envía al DJ para su aprobación.</small><input hidden type="file" id="nativeShot" accept="image/*" capture="environment" onchange="if(this.files.length)sendPhoto(this.files[0]);this.value=&quot;&quot;"><button hidden id="fallback811" onclick="document.getElementById(&quot;nativeShot&quot;).click()">Usar cámara del móvil y enviar</button><dialog id="shotDialog" oncancel="stopCamera811()" style="width:min(94vw,480px);background:#19142b;color:white;border:0;border-radius:22px;padding:16px"><video muted autoplay playsinline id="shotVideo" style="width:100%;max-height:60dvh;border-radius:14px"></video><div class="stack"><div id="cameraTools"><button onclick="flip90()">↺ Girar</button><button id="flash90" hidden onclick="lamp90()">⚡ Flash</button><select id="delay90" aria-label="Temporizador"><option value="0">Sin demora</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select><select id="shots90" aria-label="Ráfaga"><option value="1">1 foto</option><option value="3">3 fotos</option></select></div><button id="shoot811" class="primary" onclick="window.burstShoot90?burstShoot90():window.shoot811()">Hacer foto y enviar al DJ</button><button onclick="stopCamera811()">Cancelar</button></div></dialog><button class="primary" onclick="document.getElementById(&quot;guestPhoto&quot;).click()">Elegir de la galería</button><input hidden type="file" id="guestPhoto" accept="image/*" onchange="photoReady()"><small id="photoStatus"></small><select id="frame7" aria-label="Efecto"><option value="">Foto original</option><option>Fiesta</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><label><input id="saveSelf90" style="width:auto" type="checkbox"> Guardar copia en este móvil</label><label><input id="date90" style="width:auto" type="checkbox" checked> Fecha en el marco</label><button id="postPhoto" disabled onclick="sendPhoto()">Enviar foto a moderación</button>':''}
  ${messages?'<details><summary>Enviar un mensaje</summary><input id="wallMessage" maxlength="130" placeholder="Escribe tu dedicatoria"><button onclick="sendMessage()">Enviar mensaje</button></details>':''}</section>`)
 }
 function photoReady(){
@@ -362,11 +372,13 @@ async function openCamera811(){
  $('shoot811').disabled=true
  dialog.showModal()
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:front90?'user':'environment'}},audio:false})
   if(!dialog.open||!dialog.isConnected){stream.getTracks().forEach(t=>t.stop());return}
   photoStream811=stream
   video.srcObject=stream
   await video.play()
+  torch90=false
+  $('flash90').hidden=!stream.getVideoTracks()[0].getCapabilities?.().torch
   $('shoot811').disabled=false
  }catch{
   stopCamera811()
@@ -381,7 +393,6 @@ async function shoot811(){
  const c=document.createElement('canvas'),ratio=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight))
  c.width=video.videoWidth*ratio;c.height=video.videoHeight*ratio
  c.getContext('2d').drawImage(video,0,0,c.width,c.height)
- stopCamera811()
  const photo=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9))
  if(photo)await sendPhoto(photo)
  else toast('No se pudo capturar la foto')
@@ -398,6 +409,7 @@ async function sendPhoto(capture){
  try{
   const data=await compress(file,$('frame7').value)
   const blob=Uint8Array.from(atob(data.split(',')[1]),v=>v.charCodeAt(0))
+  if($('saveSelf90').checked&&capture)download90(new Blob([blob],{type:'image/jpeg'}),'Ronda-'+Date.now()+'.jpg')
   const reply=await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob})
   if(reply.startsWith('Enviado')){pending811=null;input.value=''}
   status.textContent=reply;toast(reply)
@@ -409,6 +421,140 @@ async function sendPhoto(capture){
  }
 }
 tab(0);refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange',refresh)
+</script>
+<style>
+#livePanel{padding-top:12px}#livePanel .card{margin:12px 0;overflow-wrap:anywhere}
+#livePanel img{width:100%;max-height:45vh;object-fit:contain;border-radius:16px}
+#livePanel .primary,#pollPanel button{width:100%;margin-top:6px}
+#livePanel h2{font-size:30px}#livePanel h2 em{color:var(--lime);font-style:normal}
+#photoView{background:#141025;color:white;border-radius:18px;border:1px solid var(--line);max-width:96vw}
+#photoView img{width:100%;max-height:70dvh;object-fit:contain}
+#liveOpen{color:var(--lime);background:#333023;border-radius:20px}
+#next90{margin:10px 0;background:#302540;padding:14px;border-radius:16px}
+#next90:empty{display:none}#tabs button{padding-inline:4px;min-width:0}
+#tabs .shutter90{background:var(--lime);color:#171329;border-radius:50%;width:52px;height:52px;font-size:21px}
+#cameraTools select{max-width:48%}#cameraTools{display:flex;gap:6px;flex-wrap:wrap}
+#facet90{display:grid;grid-template-columns:1fr 1fr;gap:6px}#facet90 select{min-width:0;width:100%}
+#shotDialog video{max-height:47dvh!important}#shotDialog{max-height:94dvh;overflow:auto}
+</style>
+<script>
+$('app').insertAdjacentHTML('beforeend','<section id="livePanel" hidden><h2>Ronda <em>Live</em></h2><div id="pollPanel"></div><div id="timeline90"></div></section>')
+$('request').insertAdjacentHTML('beforebegin','<div id="next90"></div>')
+$('lists83').insertAdjacentHTML('afterend','<div id="facet90"><select aria-label="Género" id="genre90" onchange="library()"></select><select aria-label="Década" id="decade90" onchange="library()"></select></div>')
+$('filter7').insertAdjacentHTML('beforeend','<option>Más solicitadas</option><option>Aún no han sonado</option>')
+$('noteLabel').insertAdjacentHTML('afterbegin','<input id="recipient90" maxlength="38" placeholder="Para quién (opcional)">')
+$('avatar').insertAdjacentHTML('beforebegin','<button id="liveOpen" onclick="tab(4)">Live</button>')
+document.body.insertAdjacentHTML('beforeend','<dialog id="photoView"><img id="big90" alt="Foto ampliada"><div class="between"><button onclick="this.closest(&quot;dialog&quot;).close()">Cerrar</button><button id="save90">Descargar</button></div></dialog>')
+const guestBase90=typeof room89==='string'?room89:'./'
+const picture90=key=>guestBase90+'picture/'+key
+function openPicture90(key){
+ $('big90').src=picture90(key)
+ $('save90').hidden=!s.studio.download90
+ $('save90').onclick=async()=>{
+  try{const r=await fetch(picture90(key));if(!r.ok)throw Error();download90(await r.blob(),'Ronda-'+key+'.jpg')}
+  catch{toast('No se pudo descargar')}
+ }
+ $('photoView').showModal()
+}
+function download90(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function album90(){
+ try{const data=JSON.parse(await request('gallery'));download90(new Blob([Uint8Array.from(atob(data.zip),x=>x.charCodeAt(0))],{type:'application/zip'}),'Ronda.zip')}
+ catch{toast('No se pudo descargar el álbum')}
+}
+async function post90(path,key){
+ try{toast(await request(path,{method:'POST',headers:{'X-Ronda':'1',...(key?{'X-Post':key}:{})}}));refresh()}
+ catch{toast('Revisa tu conexión')}
+}
+let lastPlay90='',lastUp90='',lastMine90=[],facetVersion90=-1
+function facets90(){
+ if(facetVersion90===version)return
+ facetVersion90=version
+ for(const [id,k,title] of [['genre90','genre','Géneros'],['decade90','year','Décadas']]){
+  const values=[...new Set(songs.map(t=>k==='year'?decade90(t.year):t.genre).filter(Boolean))].sort()
+  const old=$(id).value
+  $(id).replaceChildren(new Option(title,''),...values.map(v=>new Option(v,v)))
+  if(values.includes(old))$(id).value=old
+ }
+}
+function decade90(y){return /^\d{4}$/.test(y)?String(Math.floor(+y/10)*10):''}
+function near90(a,b){
+ if(Math.abs(a.length-b.length)>1)return false
+ if(a.length>b.length)return near90(b,a)
+ let edits=0
+ for(let i=0,j=0;i<a.length;i++,j++)if(a[i]!==b[j]){
+  if(++edits>1)return false
+  if(a.length!==b.length)i--
+ }
+ return true
+}
+function search90(){
+ facets90()
+ const q=fold($('query').value.trim()),allowed=s.allowed90?new Set(s.allowed90):null
+ const mode=$('filter7').selectedIndex
+ const list=find(q)
+ if(!list.length&&q.length>=4)for(let i=0;i<songs.length;i++){
+  const t=songs[i]
+  if(fold([t.artist,t.title,t.album,t.genre].join(' ')).split(/\s+/).some(w=>near90(w,q)))list.push(i)
+ }
+ if(mode===3)list.sort((a,b)=>(s.live?.wanted?.[b]||0)-(s.live?.wanted?.[a]||0))
+ return list.filter(i=>(!allowed||allowed.has(i))&&(!$('genre90').value||songs[i].genre===$('genre90').value)&&(!$('decade90').value||decade90(songs[i].year)===$('decade90').value)&&(mode!==4||!s.live?.heard.includes(i)))
+}
+function live90(){
+ const data=s.live
+ if(!data){render('timeline90','Para usar Ronda Live actualiza Ronda Windows a la versión 0.9.');return}
+ const n=s.queue.findIndex(x=>x.mine),x=s.queue[n]
+ render('next90',x?`<small>TU PETICIÓN · PUESTO ${n+1}</small><b style="display:block">${esc(songs[x.id]?.title)}</b>≈ ${time(x.eta)} · ♥ ${x.votes}`:'')
+ const play=data.myPlay?String(s.playing):'',up=n===0?String(x.id):''
+ if(play&&play!==lastPlay90)toast('¡Está sonando tu canción!')
+ else if(up&&up!==lastUp90)toast('Tu canción es la siguiente')
+ else if(data.mine.some(k=>!lastMine90.includes(k)))toast('Tu publicación está en Ronda Live')
+ lastPlay90=play;lastUp90=up;lastMine90=data.mine
+ if(page!==4)return
+ render('pollPanel',data.question?`<div class="card"><b>${esc(data.question)}</b>${data.options.map((v,i)=>`<button class="${i===data.ballot?'primary':''}" onclick="post90('poll/${i}')">${esc(v)} · ${data.counts[i]}</button>`).join('')}</div>`:'')
+ const posts=Object.entries(s.wall).reverse().filter(([k,v])=>v!=='📷'||s.studio.album90!==false)
+ render('timeline90',(s.studio.download90&&posts.some(([,v])=>v==='📷')?'<button class="primary" onclick="album90()">Descargar álbum</button>':'')+
+ (data.dedication?'<div class="card">💌 '+esc(data.dedication)+'</div>':'')+
+ posts.map(([key,text])=>`<article class="card stack">${text==='📷'?`<small>📷 ${esc(data.authors[key])}</small><img loading="lazy" alt="Foto aprobada" src="${picture90(key)}" onclick="openPicture90('${key}')">`:esc(text)}<button onclick="post90('like/0','${key}')">${data.liked.includes(key)?'❤️':'♡'} ${data.likes[key]}</button></article>`).join('')+
+ (data.requests.length?'<h3>Últimas peticiones</h3>'+data.requests.slice().reverse().map(x=>'<p>♫ '+esc(x.title)+' · '+esc(x.name)+'</p>').join(''):'')+
+ (!posts.length?'<p>Las fotos y los mensajes aprobados aparecerán aquí.</p>':''))
+}
+function camera90(){
+ tab(0)
+ if($('nativeShot'))openCamera811()
+ else $('contribute')?.scrollIntoView({block:'center'})
+}
+let front90=false,torch90=false,burst90=false
+async function flip90(){
+ front90=!front90;stopCamera811();await openCamera811()
+}
+async function lamp90(){
+ try{await photoStream811.getVideoTracks()[0].applyConstraints({advanced:[{torch:!torch90}]});torch90=!torch90}
+ catch{toast('Flash no disponible')}
+}
+async function burstShoot90(){
+ if(burst90)return
+ burst90=true
+ const button=$('shoot811'),video=$('shotVideo')
+ try{
+  button.disabled=true
+  for(let i=+$('delay90').value;i>0;i--){
+   button.textContent='Foto en '+i+' s'
+   await new Promise(resolve=>setTimeout(resolve,1000))
+   if(!photoStream811)return
+  }
+  const total=+$('shots90').value
+  for(let i=0;i<total&&photoStream811;i++){
+   button.textContent='Enviando '+(i+1)+' / '+total
+   await shoot811()
+   if(pending811)break
+   if(i<total-1)await new Promise(resolve=>setTimeout(resolve,650))
+  }
+ }finally{button.disabled=false;button.textContent='Hacer foto y enviar al DJ';burst90=false;stopCamera811()}
+}
+window.addEventListener('online',()=>{if(pending811&&!sending811&&$('guestPhoto'))sendPhoto()})
 </script>
 
 </body></html>
