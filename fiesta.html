@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><script>
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="icon192.png"><meta name="referrer" content="no-referrer"><script>
 const room89=sessionStorage.room89
 if(!room89)location.replace('./')
 function leave89(){delete sessionStorage.room89;location.replace('./')}
@@ -148,7 +148,9 @@ nav button{font-size:13px}nav svg{display:block;margin:0 auto 4px;width:25px;hei
 <style>@media(max-width:390px){header{gap:5px;flex-wrap:wrap}header .brand{font-size:26px}body{padding-inline:12px}#live{font-size:12px}#results .row{gap:5px}#results .disc,#results img{width:42px;height:42px}}#results .star{padding:5px;background:transparent;color:var(--lime);font-size:22px}#results .primary{padding:9px}#wide{padding:7px 11px;font-size:19px}#tip{padding:14px;line-height:1.5;background:#302749;border-radius:16px}#tip button{float:right}</style>
 <header><div id="brand"></div><span id="live">Conectando…</span><button id="wide" aria-label="Pantalla completa" onclick="full()">⛶</button><button id="avatar"  onclick="tab(3)">☻</button></header><div class="between" style="margin-bottom:8px"><button onclick="leave89()">‹ Cambiar fiesta</button><button onclick="leave89()">Desconectar</button></div>
 <a id="direct89" hidden style="color:var(--lime);display:block;padding:12px" rel="noreferrer">Abrir directamente en la Wi-Fi del DJ ↗</a>
-<script>if(room89)$('direct89').href=room89+'#guest='+encodeURIComponent(JSON.stringify([localStorage.rondaName||'',localStorage.rondaFace||'☻']))</script>
+<script>if(room89)$('direct89').href=room89+'#guest='+encodeURIComponent(JSON.stringify([localStorage.rondaName||'',localStorage.rondaFace||'☻']))
+$('direct89').onclick=()=>{if(localStorage.last89!==room89){localStorage.last89=room89;localStorage.title89='Última conexión local'}}
+</script>
 <div id="tip" hidden><button onclick="$('tip').hidden=true">✕</button><b>Ocultar la barra</b><p>En Safari del iPhone toca el menú de página junto a la dirección y elige «Ocultar barra de herramientas». También puedes usar Compartir → Añadir a pantalla de inicio → Abrir como app web. El acceso sirve mientras siga activa esta sala.</p>En otros navegadores prueba a desplazarte hacia abajo o usa su menú de pantalla completa.</div>
 <div id="offline"  hidden></div>
 <main hidden id="app">
@@ -173,6 +175,13 @@ $('brand').innerHTML=logo
 const choices=['☻','🦊','🐼','🦄','🐯','😎','🎧','🪩','🚀','🌴']
 let face='☻',guest='',page=0,selected=-1,busy=false,loading=false,expired=false,connected=false
 try{guest=localStorage.rondaId||'';face=choices.includes(localStorage.rondaFace)?localStorage.rondaFace:face;$('nick').value=localStorage.rondaName||''}catch{}
+if(location.hash.startsWith('#guest=')){
+ try{
+  const [name,icon]=JSON.parse(decodeURIComponent(location.hash.slice(7)))
+  if(typeof name==='string'&&choices.includes(icon)){$('nick').value=name.slice(0,24);face=icon}
+ }catch{}
+ history.replaceState(null,'',location.pathname)
+}
 if(!/^[0-9a-f]{32}$/.test(guest))guest=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
 const storage7='ronda7'+room89
 let fav7=[],log7=[],soon7=''
