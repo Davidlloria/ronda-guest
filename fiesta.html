@@ -259,7 +259,7 @@ async function send(type,id){
    headers['X-Note']=encodeURIComponent($('note').value)
   }
   const r=await request(type+'/'+id,{method:'POST',headers})
-  if(r.startsWith('Añadida')){log7=[title7(id),...log7].slice(0,60);save7();closeSheet();tab(3)}
+  if(r.startsWith('Añadida')){log7=[title7(id),...log7].slice(0,60);save7();closeSheet();tab(0)}
   toast(r)
  }catch{toast('No se pudo confirmar. Revisa la cola.')}
  finally{busy=false;refresh()}
@@ -324,11 +324,14 @@ function guestExtra(){
  $('signal').textContent=latency+' ms · '+(latency<250?'Conexión fluida':latency<900?'Conexión moderada':'Conexión lenta')
  const photos=s.open&&cfg.photos, messages=s.open&&cfg.wall!==false
  const hint=!s.open?'La sala está cerrada.':!photos?'El DJ debe activar las fotos en Smart → Fotocall → Elegir carpeta de fotos.':'Las fotos se envían al DJ para su aprobación. Pide permiso a quienes aparezcan.'
+ if(!photos){stopCamera811();pending811=null}
  render('contribute',`<section class="card stack"><b>📸 Compartir con la fiesta</b><small>${hint}</small>
- ${photos?'<button class="primary" onclick="document.getElementById(&quot;guestPhoto&quot;).click()">Hacer foto o elegir de la galería</button><input hidden type="file" id="guestPhoto" accept="image/*" onchange="photoReady()"><small id="photoStatus"></small><select id="frame7" aria-label="Efecto"><option value="">Foto original</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><button id="postPhoto" disabled onclick="sendPhoto()">Enviar foto a moderación</button>':''}
+ ${photos?'<button class="primary" onclick="openCamera811()">📷 Hacer foto y enviar</button><small>Al disparar se envía al DJ para su aprobación.</small><input hidden type="file" id="nativeShot" accept="image/*" capture="environment" onchange="if(this.files.length)sendPhoto(this.files[0]);this.value=&quot;&quot;"><button hidden id="fallback811" onclick="document.getElementById(&quot;nativeShot&quot;).click()">Usar cámara del móvil y enviar</button><dialog id="shotDialog" oncancel="stopCamera811()" style="width:min(94vw,480px);background:#19142b;color:white;border:0;border-radius:22px;padding:16px"><video muted autoplay playsinline id="shotVideo" style="width:100%;max-height:60dvh;border-radius:14px"></video><div class="stack"><button id="shoot811" class="primary" onclick="shoot811()">Hacer foto y enviar al DJ</button><button onclick="stopCamera811()">Cancelar</button></div></dialog><button class="primary" onclick="document.getElementById(&quot;guestPhoto&quot;).click()">Elegir de la galería</button><input hidden type="file" id="guestPhoto" accept="image/*" onchange="photoReady()"><small id="photoStatus"></small><select id="frame7" aria-label="Efecto"><option value="">Foto original</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><button id="postPhoto" disabled onclick="sendPhoto()">Enviar foto a moderación</button>':''}
  ${messages?'<details><summary>Enviar un mensaje</summary><input id="wallMessage" maxlength="130" placeholder="Escribe tu dedicatoria"><button onclick="sendMessage()">Enviar mensaje</button></details>':''}</section>`)
 }
 function photoReady(){
+ pending811=null
+ if($('postPhoto'))$('postPhoto').textContent='Enviar foto a moderación'
  const selected=!!$('guestPhoto')?.files.length
  if($('postPhoto'))$('postPhoto').disabled=!selected
  if($('photoStatus'))$('photoStatus').textContent=selected?'Foto seleccionada':''
@@ -342,14 +345,68 @@ async function sendMessage(){
  toast(text);if(text==='Publicado'||text.startsWith('Enviado'))input.value=''
  }catch{toast('No se pudo enviar')}
 }
-async function sendPhoto(){
- const input=$('guestPhoto')
- if(!input.files[0])return toast('Selecciona una foto')
+let photoStream811=null,pending811=null,sending811=false
+function stopCamera811(){
+ photoStream811?.getTracks().forEach(t=>t.stop())
+ photoStream811=null
+ const video=$('shotVideo')
+ if(video)video.srcObject=null
+ $('shotDialog')?.close()
+}
+window.addEventListener('pagehide',stopCamera811)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCamera811()})
+async function openCamera811(){
+ if(sending811)return
+ if(!navigator.mediaDevices?.getUserMedia||!$('shotDialog').showModal)return $('nativeShot').click()
+ const dialog=$('shotDialog'),video=$('shotVideo')
+ $('shoot811').disabled=true
+ dialog.showModal()
  try{
- const data=await compress(input.files[0],$('frame7').value)
- const blob=Uint8Array.from(atob(data.split(',')[1]),v=>v.charCodeAt(0))
- toast(await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob}));input.value='';photoReady()
- }catch{toast('No se ha podido enviar la foto')}
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+  if(!dialog.open||!dialog.isConnected){stream.getTracks().forEach(t=>t.stop());return}
+  photoStream811=stream
+  video.srcObject=stream
+  await video.play()
+  $('shoot811').disabled=false
+ }catch{
+  stopCamera811()
+  toast('Permite la cámara o usa la cámara del móvil.')
+  if($('fallback811'))$('fallback811').hidden=false
+ }
+}
+async function shoot811(){
+ const video=$('shotVideo')
+ if(!video?.videoWidth||sending811)return
+ $('shoot811').disabled=true
+ const c=document.createElement('canvas'),ratio=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight))
+ c.width=video.videoWidth*ratio;c.height=video.videoHeight*ratio
+ c.getContext('2d').drawImage(video,0,0,c.width,c.height)
+ stopCamera811()
+ const photo=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9))
+ if(photo)await sendPhoto(photo)
+ else toast('No se pudo capturar la foto')
+}
+async function sendPhoto(capture){
+ if(sending811)return
+ const input=$('guestPhoto')
+ const file=capture||pending811||input?.files[0]
+ if(!file)return toast('Selecciona una foto')
+ sending811=true
+ pending811=file
+ const btn=$('postPhoto'),status=$('photoStatus')
+ btn.disabled=true;status.textContent='Enviando…'
+ try{
+  const data=await compress(file,$('frame7').value)
+  const blob=Uint8Array.from(atob(data.split(',')[1]),v=>v.charCodeAt(0))
+  const reply=await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob})
+  if(reply.startsWith('Enviado')){pending811=null;input.value=''}
+  status.textContent=reply;toast(reply)
+ }catch{status.textContent='No se pudo confirmar el envío. Comprueba la conexión.'}
+ finally{
+  sending811=false
+  btn.textContent=pending811?'Reintentar envío':'Enviar foto a moderación'
+  btn.disabled=!pending811
+ }
 }
 tab(0);refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange',refresh)
 </script>
