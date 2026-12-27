@@ -310,7 +310,7 @@ let latency=0,guestLimit=80
 function guestExtra(){
  styleRoom()
  const cfg=s.studio||{}
- if(!$('guestExtra'))$('request').insertAdjacentHTML('afterend','<div id="guestExtra"><div id="intro"></div><div id="fight"></div><div id="games"></div><div id="contribute"></div><small id="signal"></small></div>')
+ if(!$('guestExtra'))$('request').insertAdjacentHTML('afterend','<div id="guestExtra"><div id="contribute"></div><div id="intro"></div><div id="fight"></div><div id="games"></div><small id="signal"></small></div>')
  render('intro',(s.logo?'<img alt="" src="'+room89+'picture/logo?v='+s.logoId+'">':'')+'<p>'+esc(cfg.greeting)+'</p>')
  render('fight',duo(false))
  const game=s.game
@@ -322,9 +322,17 @@ function guestExtra(){
  }
 
  $('signal').textContent=latency+' ms · '+(latency<250?'Conexión fluida':latency<900?'Conexión moderada':'Conexión lenta')
- render('contribute',s.open&&(cfg.wall!==false||cfg.photos)?`<details class="card"><summary>Compartir con la fiesta</summary><div class="stack"><small>Lo que envíes podrá verlo toda la sala. Pide permiso a quienes aparezcan en la foto.</small>
- ${cfg.wall!==false?'<input id="wallMessage" maxlength="130" placeholder="Escribe tu dedicatoria"><button onclick="sendMessage()">Enviar mensaje</button>':''}
- ${cfg.photos?'<select id="frame7"><option value="">Foto original</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><input type="file" id="guestPhoto"  accept="image/*"><button onclick="sendPhoto()">Enviar foto a moderación</button>':''}</div></details>`:'')
+ const photos=s.open&&cfg.photos, messages=s.open&&cfg.wall!==false
+ const hint=!s.open?'La sala está cerrada.':!photos?'El DJ debe activar las fotos en Smart → Fotocall → Elegir carpeta de fotos.':'Las fotos se envían al DJ para su aprobación. Pide permiso a quienes aparezcan.'
+ render('contribute',`<section class="card stack"><b>📸 Compartir con la fiesta</b><small>${hint}</small>
+ ${photos?'<button class="primary" onclick="document.getElementById(&quot;guestPhoto&quot;).click()">Hacer foto o elegir de la galería</button><input hidden type="file" id="guestPhoto" accept="image/*" onchange="photoReady()"><small id="photoStatus"></small><select id="frame7" aria-label="Efecto"><option value="">Foto original</option><option>Retro</option><option>Mono</option><option>🎉</option><option>❤️</option></select><button id="postPhoto" disabled onclick="sendPhoto()">Enviar foto a moderación</button>':''}
+ ${messages?'<details><summary>Enviar un mensaje</summary><input id="wallMessage" maxlength="130" placeholder="Escribe tu dedicatoria"><button onclick="sendMessage()">Enviar mensaje</button></details>':''}</section>`)
+}
+function photoReady(){
+ const selected=!!$('guestPhoto')?.files.length
+ if($('postPhoto'))$('postPhoto').disabled=!selected
+ if($('photoStatus'))$('photoStatus').textContent=selected?'Foto seleccionada':''
+
 }
 async function sendMessage(){
  const input=$('wallMessage')
@@ -340,7 +348,7 @@ async function sendPhoto(){
  try{
  const data=await compress(input.files[0],$('frame7').value)
  const blob=Uint8Array.from(atob(data.split(',')[1]),v=>v.charCodeAt(0))
- toast(await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob}));input.value=''
+ toast(await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob}));input.value='';photoReady()
  }catch{toast('No se ha podido enviar la foto')}
 }
 tab(0);refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange',refresh)
