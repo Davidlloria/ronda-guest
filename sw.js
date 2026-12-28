@@ -1,4 +1,4 @@
-const cacheName='ronda-guest-1.2-01'
+const cacheName='ronda-guest-1.2-02'
 const entries=['./','./index.html','./fiesta.html','./guest.js','./jsQR.js','./icon192.png','./icon512.png','./manifest.webmanifest']
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(entries)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ronda-guest-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))

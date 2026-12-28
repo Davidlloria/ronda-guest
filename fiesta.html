@@ -568,8 +568,8 @@ body{padding-top:max(12px,env(safe-area-inset-top))}
 .mood12 button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#ceff2615}
 #compose12{position:fixed;z-index:5;left:0;right:0;bottom:var(--bar12,76px);margin:auto;width:min(510px,100%);background:#19142dfc;padding:9px 12px;border-top:1px solid #ffffff24}
 #compose12>div{display:flex;align-items:center;gap:8px}
-#compose12 input{min-width:0;flex:1;font-size:16px;border-radius:22px;padding:12px}
-#compose12 button{width:43px;height:43px;border-radius:50%;padding:0;font-size:19px}
+#compose12 input{min-width:0;width:0;flex:1;font-size:16px;border-radius:22px;padding:12px}
+#livePanel #compose12 button{flex:0 0 43px;margin:0;width:43px;height:43px;border-radius:50%;padding:0;font-size:19px}
 #compose12 small{display:block;color:var(--muted);padding:3px 4px 6px}
 #badge12{position:absolute;background:var(--lime);color:#171329;min-width:18px;padding:2px 4px;font-size:11px;top:0;right:0;border-radius:14px}
 #badge12:empty{display:none}
