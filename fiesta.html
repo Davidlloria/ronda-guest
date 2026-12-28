@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="icon192.png"><meta name="referrer" content="no-referrer"><script>
 const room89=sessionStorage.room89
 if(!room89)location.replace('./')
-function leave89(){delete sessionStorage.room89;location.replace('./')}
+function leave89(){delete sessionStorage.room89;if(parent!==window)parent.postMessage('leave12',location.origin);else location.replace('./')}
 </script><title>Ronda · Fiesta</title>
 <style>
 :root{color-scheme:dark;--lime:#ceff26;--pink:#ff60b7;--muted:#c9b9ef;--bg:#0d0b20;--line:#ffffff21;--glow:#68279c}
@@ -43,7 +43,7 @@ pre{white-space:pre-wrap;font:inherit;line-height:1.7;overflow-wrap:anywhere}
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icons={heart:'M12 21 3 12C-3 5 7 0 12 7 17 0 27 5 21 12Z',home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',search:'M16 16 22 22 M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',user:'M3 21C3 11 21 11 21 21 M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7',full:'M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15',play:'M6 3V21L21 12Z',pause:'M8 5V19M16 5V19',next:'M4 4V20L17 12Z M20 4V20',prev:'M20 4V20L7 12Z M4 4V20',shuffle:'M2 6H5C11 6 12 18 18 18H22L19 15M22 18L19 21M2 18C6 18 7 16 9 14M14 8Q16 6 18 6H22L19 3M22 6L19 9',volume:'M2 9V15H6L12 20V4L6 9Z M16 8Q20 12 16 16 M19 5Q26 12 19 19',music:'M9 17V5L21 3V15 M9 17A3 3 0 1 1 3 17A3 3 0 1 1 9 17M21 15A3 3 0 1 1 15 15A3 3 0 1 1 21 15'}
 function icon(k){return '<svg viewBox="0 0 24 24"><path d="'+icons[k]+'" style="'+(['play','next','prev'].includes(k)?'fill:currentColor':k==='pause'?'stroke-width:5':'')+'"/></svg>'}
-const logo='<div class="brand">r<i class="vinyl"></i>nda<small>1.1</small></div>'
+const logo='<div class="brand">r<i class="vinyl"></i>nda<small>1.2</small></div>'
 let s={},songs=[],version=-1,timer
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function time(n){n=Math.max(0,Math.floor(n||0));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
@@ -147,7 +147,7 @@ nav button{font-size:13px}nav svg{display:block;margin:0 auto 4px;width:25px;hei
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>@media(max-width:390px){header{gap:5px;flex-wrap:wrap}header .brand{font-size:26px}body{padding-inline:12px}#live{font-size:12px}#results .row{gap:5px}#results .disc,#results img{width:42px;height:42px}}#results .star{padding:5px;background:transparent;color:var(--lime);font-size:22px}#results .primary{padding:9px}#wide{padding:7px 11px;font-size:19px}#tip{padding:14px;line-height:1.5;background:#302749;border-radius:16px}#tip button{float:right}</style>
 <header><div id="brand"></div><span id="live">Conectando…</span><button id="wide" aria-label="Pantalla completa" onclick="full()">⛶</button><button id="avatar"  onclick="tab(3)">☻</button></header><div class="between" style="margin-bottom:8px"><button onclick="leave89()">‹ Cambiar fiesta</button><button onclick="leave89()">Desconectar</button></div>
-<a id="direct89" hidden style="color:var(--lime);display:block;padding:12px" rel="noreferrer">Abrir directamente en la Wi-Fi del DJ ↗</a>
+<a id="direct89" hidden style="color:var(--lime);display:block;padding:12px" target="_blank" rel="noopener noreferrer">Abrir en Safari con barras ↗</a>
 <script>if(room89)$('direct89').href=room89+'#guest='+encodeURIComponent(JSON.stringify([localStorage.rondaName||'',localStorage.rondaFace||'☻']))
 $('direct89').onclick=()=>{if(localStorage.last89!==room89){localStorage.last89=room89;localStorage.title89='Última conexión local'}}
 </script>
@@ -215,6 +215,7 @@ function tab(n){
   const j=[0,1,-1,2,3][i]
   return j<0?'<button aria-label="Cámara" class="shutter90" onclick="camera90()">📷</button>':'<button class="plain '+(j===n?'active':'')+'" onclick="tab('+j+')">'+icon(['home','search','heart','user'][j])+k+'</button>'
  }).join(''))
+ if(typeof nav12==='function')nav12()
  if(n===1&&connected)library()
  window.scrollTo(0,0)
 }
@@ -305,7 +306,7 @@ async function refresh(){
  loading=true
  try{const t=performance.now();accept(JSON.parse(await request('state')));if(s.sharedLists)shared83=s.sharedLists;latency=Math.round(performance.now()-t);connected=true;localStorage.last89=room89;localStorage.title89=s.title;$('direct89').hidden=true;$('offline').hidden=true;draw();guestExtra();if(typeof live90==="function")live90()}
  catch{$('direct89').hidden=expired;connected=false;$('app').hidden=true;$('offline').hidden=false;closeSheet();$('live').textContent='Sin conexión'
- if(!$('offline').textContent.startsWith('Acceso bloqueado'))$('offline').textContent=expired?'Escanea el nuevo QR del DJ.':'Reconectando… Comprueba la Wi-Fi y permite el acceso a la red local. Si el navegador lo bloquea, usa el enlace directo.'}
+ if(!$('offline').textContent.startsWith('Acceso bloqueado'))$('offline').textContent=expired?'Escanea el nuevo QR del DJ.':'Reconectando… Comprueba la Wi-Fi y permite el acceso a la red local. Si Safari bloquea el acceso, instala el QR local del DJ en la pantalla de inicio.'}
  finally{loading=false}
 }
 
@@ -412,7 +413,7 @@ async function sendPhoto(capture){
   if($('saveSelf90').checked&&capture)download90(new Blob([blob],{type:'image/jpeg'}),'Ronda-'+Date.now()+'.jpg')
   const reply=await request('photo',{method:'POST',headers:{'X-Ronda':'1','Content-Type':'image/jpeg'},body:blob})
   if(reply.startsWith('Enviado')){pending811=null;input.value=''}
-  status.textContent=reply;toast(reply)
+  status.textContent=reply;toast(reply);if(page===4)refresh()
  }catch{status.textContent='No se pudo confirmar el envío. Comprueba la conexión.'}
  finally{
   sending811=false
@@ -443,7 +444,6 @@ $('request').insertAdjacentHTML('beforebegin','<div id="next90"></div>')
 $('lists83').insertAdjacentHTML('afterend','<div id="facet90"><select aria-label="Género" id="genre90" onchange="library()"></select><select aria-label="Década" id="decade90" onchange="library()"></select></div>')
 $('filter7').insertAdjacentHTML('beforeend','<option>Más solicitadas</option><option>Aún no han sonado</option>')
 $('noteLabel').insertAdjacentHTML('afterbegin','<input id="recipient90" maxlength="38" placeholder="Para quién (opcional)">')
-$('avatar').insertAdjacentHTML('beforebegin','<button id="liveOpen" onclick="tab(4)">Live</button>')
 document.body.insertAdjacentHTML('beforeend','<dialog id="photoView"><img id="big90" alt="Foto ampliada"><div class="between"><button onclick="this.closest(&quot;dialog&quot;).close()">Cerrar</button><button id="save90">Descargar</button></div></dialog>')
 const guestBase90=typeof room89==='string'?room89:'./'
 const picture90=key=>guestBase90+'picture/'+key
@@ -512,12 +512,13 @@ function live90(){
  else if(up&&up!==lastUp90)toast('Tu canción es la siguiente')
  else if(data.mine.some(k=>!lastMine90.includes(k)))toast('Tu publicación está en Ronda Live')
  lastPlay90=play;lastUp90=up;lastMine90=data.mine
+ status12(data)
  if(page!==4)return
  render('pollPanel',data.question?`<div class="card"><b>${esc(data.question)}</b>${data.options.map((v,i)=>`<button class="${i===data.ballot?'primary':''}" onclick="post90('poll/${i}')">${esc(v)} · ${data.counts[i]}</button>`).join('')}</div>`:'')
  const posts=Object.entries(s.wall).reverse().filter(([k,v])=>v!=='📷'||s.studio.album90!==false)
  render('timeline90',(s.studio.download90&&posts.some(([,v])=>v==='📷')?'<button class="primary" onclick="album90()">Descargar álbum</button>':'')+
  (data.dedication?'<div class="card">💌 '+esc(data.dedication)+'</div>':'')+
- posts.map(([key,text])=>`<article class="card stack">${text==='📷'?`<small>📷 ${esc(data.authors[key])}</small><img loading="lazy" alt="Foto aprobada" src="${picture90(key)}" onclick="openPicture90('${key}')">`:esc(text)}<button onclick="post90('like/0','${key}')">${data.liked.includes(key)?'❤️':'♡'} ${data.likes[key]}</button></article>`).join('')+
+ posts.map(card12).join('')+
  (data.requests.length?'<h3>Últimas peticiones</h3>'+data.requests.slice().reverse().map(x=>'<p>♫ '+esc(x.title)+' · '+esc(x.name)+'</p>').join(''):'')+
  (!posts.length?'<p>Las fotos y los mensajes aprobados aparecerán aquí.</p>':''))
 }
@@ -555,6 +556,104 @@ async function burstShoot90(){
  }finally{button.disabled=false;button.textContent='Hacer foto y enviar al DJ';burst90=false;stopCamera811()}
 }
 window.addEventListener('online',()=>{if(pending811&&!sending811&&$('guestPhoto'))sendPhoto()})
+</script>
+<style>
+body{padding-top:max(12px,env(safe-area-inset-top))}
+#livePanel{padding-bottom:100px}
+#livePanel article{border:1px solid #ffffff19;border-radius:20px;gap:12px;padding:16px}
+.by12{display:flex;align-items:center;gap:10px;color:var(--lime)}
+.by12 time{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.mood12{display:flex;gap:6px;flex-wrap:wrap}
+.mood12 button{border:1px solid #ffffff1c;background:#ffffff09;padding:6px 10px;border-radius:18px;font-size:15px}
+.mood12 button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#ceff2615}
+#compose12{position:fixed;z-index:5;left:0;right:0;bottom:var(--bar12,76px);margin:auto;width:min(510px,100%);background:#19142dfc;padding:9px 12px;border-top:1px solid #ffffff24}
+#compose12>div{display:flex;align-items:center;gap:8px}
+#compose12 input{min-width:0;flex:1;font-size:16px;border-radius:22px;padding:12px}
+#compose12 button{width:43px;height:43px;border-radius:50%;padding:0;font-size:19px}
+#compose12 small{display:block;color:var(--muted);padding:3px 4px 6px}
+#badge12{position:absolute;background:var(--lime);color:#171329;min-width:18px;padding:2px 4px;font-size:11px;top:0;right:0;border-radius:14px}
+#badge12:empty{display:none}
+#liveOpen{position:relative;background:transparent;color:inherit}
+#liveOpen.active{color:var(--lime)}
+#liveOpen svg{width:25px;height:25px}
+#vote12{font-size:14px;padding:9px 18px;margin-bottom:12px}
+@media(display-mode:standalone){#wide{display:none}}
+body.keyboard12 #tabs{visibility:hidden}
+body.keyboard12 #compose12{bottom:var(--lift12,0px)}
+</style>
+<script>
+$('heading').insertAdjacentHTML('afterend','<button id="vote12" onclick="tab(2)">♡ Votar canciones</button>')
+$('livePanel').insertAdjacentHTML('beforeend',`<form id="compose12">
+<small id="state12" role="status"></small><div>
+<button type="button" aria-label="Hacer foto en Live" id="photo12" onclick="openCamera811()">📷</button>
+<input id="draft12" aria-label="Mensaje para la fiesta" placeholder="Escribe un mensaje…" maxlength="130" autocomplete="off" enterkeyhint="send">
+<button type="submit" class="primary" aria-label="Enviar mensaje a Live" id="send12">➤</button>
+</div></form>`)
+function nav12(){
+ $('vote12').hidden=page!==0
+ const vote=$('tabs').querySelector('[onclick="tab(2)"]')
+ if(!vote)return
+ vote.id='liveOpen'
+ vote.setAttribute('onclick','tab(4)')
+ vote.classList.toggle('active',page===4)
+ vote.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 4h16v13H10l-6 4z M8 9h8 M8 13h5"/></svg>Live<span id="badge12"></span>'
+ if(s?.live)status12(s.live)
+}
+function keyboard12(){
+ const v=window.visualViewport
+ const active=document.activeElement===$('draft12')&&v&&innerHeight-v.height>90
+ document.body.classList.toggle('keyboard12',active)
+ document.documentElement.style.setProperty('--lift12',Math.max(0,innerHeight-(v?v.height+v.offsetTop:innerHeight))+'px')
+ document.documentElement.style.setProperty('--bar12',$('tabs').offsetHeight+'px')
+}
+for(const ev of ['resize','scroll'])window.visualViewport?.addEventListener(ev,keyboard12)
+for(const ev of ['focus','blur'])$('draft12').addEventListener(ev,keyboard12)
+new ResizeObserver(keyboard12).observe($('tabs'))
+const seen12=new Set(),unread12=new Set()
+let initial12=true,pending12=0
+function status12(data){
+ const visible=page===4&&!document.hidden
+ if(visible)unread12.clear()
+ for(const key of Object.keys(s.wall)){
+  if(!initial12&&!visible&&!seen12.has(key)&&!data.mine.includes(key))unread12.add(key)
+  seen12.add(key)
+ }
+ for(const key of unread12)if(!(key in s.wall))unread12.delete(key)
+ initial12=false
+ if($('badge12'))$('badge12').textContent=unread12.size||''
+ const allow=s.open&&s.studio.wall
+ $('draft12').disabled=$('send12').disabled=!allow
+ $('draft12').placeholder=allow?'Escribe un mensaje…':'Mensajes cerrados'
+ $('photo12').hidden=!(s.open&&s.studio.photos)
+ if(data.pending!=null)pending12=data.pending
+ $('state12').textContent=pending12?'Pendientes de aprobación · '+pending12:!allow?'El DJ ha cerrado los mensajes':s.studio.moderate===false?'Visible al instante para toda la fiesta':'El DJ revisa los mensajes antes de publicarlos'
+}
+function card12([key,text]){
+ const d=s.live, at=d.published?.[key],author=d.authors[key]||'Invitado'
+ const body=text==='📷'?`<img loading="lazy" alt="Foto aprobada" src="${picture90(key)}" onclick="openPicture90('${key}')">`:esc(text.includes(' · ')?text.slice(text.indexOf(' · ')+3):text)
+ const counts=d.reactions?.[key]||[d.likes[key]],mine=d.chosen?.[key]??(d.liked.includes(key)?0:-1)
+ return `<article class="card stack"><div class="by12"><strong>${esc(author)}</strong><time>${at?new Date(at).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}):''}</time></div>${body}
+ <div class="mood12">${counts.map((n,i)=>`<button aria-pressed="${mine===i}" onclick="post90('like/${i}','${key}')">${['❤️','🔥','😂','👏'][i]} ${n}</button>`).join('')}</div></article>`
+}
+$('send12').addEventListener('pointerdown',e=>{if(document.activeElement===$('draft12'))e.preventDefault()})
+$('compose12').onsubmit=async e=>{
+ e.preventDefault()
+ const input=$('draft12'),value=input.value.trim()
+ if(!value||input.readOnly||input.disabled)return
+ input.readOnly=true
+ try{
+  const result=await request('message/0',{method:'POST',headers:{'X-Ronda':'1','X-Name':encodeURIComponent($('nick').value||'Invitado'),'X-Note':encodeURIComponent(value)}})
+  if(result==='Publicado'||result.startsWith('Enviado')){
+   input.value=''
+   if(result.startsWith('Enviado'))pending12++
+   await refresh()
+   window.scrollTo(0,0)
+  }
+  toast(result)
+ }catch{toast('No enviado. Conservamos tu texto.')}
+ finally{input.readOnly=false}
+}
+nav12()
 </script>
 
 </body></html>

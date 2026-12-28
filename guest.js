@@ -10,14 +10,14 @@ function saveProfile(){
 el('nick').oninput=el('face').onchange=saveProfile
 function message(s){el('notice').textContent=s}
 let promptInstall,stream
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>message('Necesitas conexión para instalar la app.'))
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>message('Necesitas conexión para instalar la app.'))
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstall=e})
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)el('install').hidden=el('guide').hidden=true
 el('install').onclick=async()=>{
  if(promptInstall){await promptInstall.prompt();promptInstall=null;return}
  el('guide').open=true;el('guide').scrollIntoView({behavior:'smooth'})
 }
-function connect(raw){
+async function connect(raw){
  try{
   const url=new URL(raw.trim())
   if(!/^https?:$/.test(url.protocol)||url.username||url.password||url.hash||url.search||
@@ -27,7 +27,20 @@ function connect(raw){
   saveProfile()
   url.pathname=url.pathname.replace(/\/?$/,'/')
   sessionStorage.room89=url.href
-  location.assign('./fiesta.html')
+  if(location.protocol==='http:'&&url.origin!==location.origin){
+   message('Este acceso pertenece a otro DJ. Abre el nuevo QR de instalación local.');return
+  }
+  // Load only the bundled, same-origin view. Keep the installed top-level URL.
+  const view=document.createElement('iframe')
+  view.title='Ronda Guest · Fiesta'
+  view.allow='camera; fullscreen'
+  view.src='./fiesta.html'
+  view.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#100c21;z-index:10'
+  document.querySelector('main').hidden=true
+  document.body.append(view)
+  window.addEventListener('message',e=>{
+   if(e.origin===location.origin&&e.source===view.contentWindow&&e.data==='leave12')location.reload()
+  })
  }catch{message('Usa el QR «Conectar» de Ronda Windows o pega el enlace de invitados de la red local.')}
 }
 el('form').onsubmit=e=>{e.preventDefault();connect(el('link').value)}
@@ -56,6 +69,7 @@ function read(){
 }
 el('scan').onclick=async()=>{
  message('')
+ if(!navigator.mediaDevices?.getUserMedia){el('qrPhoto').click();return}
  el('scan').disabled=true
  try{
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
@@ -66,3 +80,23 @@ el('scan').onclick=async()=>{
 el('cancel').onclick=el('camera').oncancel=stop
 window.addEventListener('pagehide',stop)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+
+el('qrPhoto').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ const img=new Image(),src=URL.createObjectURL(file)
+ try{
+  img.src=src;await img.decode()
+  const scale=Math.min(1,1500/Math.max(img.width,img.height))
+  canvas.width=img.width*scale;canvas.height=img.height*scale
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  const code=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+  if(!code)throw Error()
+  connect(code.data)
+ }catch{message('No se distingue el QR. Acércate y encuadra solo el código de la fiesta.')}
+ finally{URL.revokeObjectURL(src)}
+}
+if(location.protocol==='http:'){
+ el('scan').textContent='Fotografiar QR de la fiesta'
+ el('notice').textContent='La foto del QR se procesa solo en tu móvil.'
+}
